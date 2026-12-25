@@ -1,0 +1,31 @@
+import {valid,sideReps,weekStart} from './core.js';
+import {stackMatch} from './stack.js';
+import {planHistory} from './guard.js';
+import {nextDouble,cycleNext} from './progression.js';
+import {recalculateIntervals} from './timer.js';
+// Older records can be edited when no later completed record of the same exercise exists.
+export function canEditHistory(data,sessionId,itemId){
+ if(data.activeSessionId)return false;
+ const rows=data.sessions.filter(s=>s.status==='done'),index=rows.findIndex(s=>s.id===sessionId),item=rows[index]?.items.find(i=>i.id===itemId);
+ if(!item)return false;
+ return !rows.slice(index+1).some(s=>s.items.some(i=>i.exerciseId===item.exerciseId&&i.endedAt)) && !rows[index].items.some(i=>i.id!==itemId&&i.exerciseId===item.exerciseId&&i.endedAt>item.endedAt);
+}
+export function editHistorySet(data,sessionId,itemId,setId,patch){
+ if(data.activeSessionId)throw Error('セッション終了後に編集してください');
+ const s=data.sessions.find(s=>s.status==='done'&&s.id===sessionId);
+ if(!canEditHistory(data,sessionId,itemId))throw Error('後続の同一種目記録があるため編集できません');
+ const i=s.items.find(i=>i.id===itemId), old=i?.sets.find(x=>x.id===setId);
+ if(!old||!valid(old))throw Error('確定済みセットがありません');
+ const x={...old};
+ const number=(k,min,max,step=1)=>{const v=patch[k];if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||v/step%1!==0)throw Error('入力値を確認してください');return v};
+ if(typeof patch.weight!=='number'||!Number.isFinite(patch.weight)||patch.weight<0)throw Error('重量を確認してください');
+ x.weight=patch.weight;
+ if(i.snapshot.stack)x.stackState=stackMatch(i.snapshot.stack,x.weight);
+ if(x.kind==='normal')x.rpe=number('rpe',0,10,.5);
+ if(x.split){x.left=number('left',0,Infinity);x.right=number('right',0,Infinity);x.leftFailed=!!patch.leftFailed;x.rightFailed=!!patch.rightFailed;sideReps(x)}else{x.reps=number('reps',0,Infinity);x.failed=!!patch.failed;if(x.failed)x.rpe=10}
+ if(!valid(x))throw Error('0 Repは失敗セットのみ有効です');
+ const next={...i,sets:i.sets.map(z=>z.id===setId?x:{...z})};
+ delete next.nextWeights;delete next.cycleNext;
+ if(next.planned&&!s.deload){const e=next.snapshot,ss=next.sets.filter(z=>z.kind==='normal'&&valid(z));if(['cycle','phased'].includes(e.plan?.method)){const week=weekStart(new Date(s.date+'T12:00:00'));const p=planHistory(data.sessions.filter(z=>z.status==='done'&&data.sessions.indexOf(z)<data.sessions.indexOf(s)).flatMap(z=>z.items.map(y=>({...y,deload:z.deload}))).filter(y=>y.exerciseId===i.exerciseId&&y.endedAt).sort((a,b)=>b.endedAt-a.endedAt),e)[0];if(p?.cycleNext?.lastWeek===week)next.cycleNext=p.cycleNext;else if(next.cycleUsed)next.cycleNext=cycleNext(next.cycleUsed,ss,next.planned,e,{week});}else next.nextWeights=nextDouble(ss,next.planned,e)}
+ recalculateIntervals(s,next);s.items=s.items.map(z=>z.id===itemId?next:z);return next;
+}

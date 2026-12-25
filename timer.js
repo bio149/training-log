@@ -1,0 +1,26 @@
+import {valid} from './core.js';
+import {activeElapsed} from './session.js';
+export function timerState(session,item,rest,now){
+ const end=item.endedAt??session.pausedAt??now;
+ const last=item.sets.filter(valid).reduce((a,b)=>!a||b.completedAt>=a.completedAt?b:a,null);
+ const pending=item.sets.some(x=>!valid(x)&&['drop','restpause'].includes(x.kind));
+ const interval=last?activeElapsed(session,last.completedAt,end):null;
+ const target=Number(rest)*1000;
+ const reached=interval!==null&&Number.isFinite(target)&&target>0&&interval>=target;
+ return {elapsed:item.startedAt==null?null:activeElapsed(session,item.startedAt,end),interval,reached,alertKey:reached&&!pending&&item.endedAt==null&&session.pausedAt==null?`${item.id}:${last.id}:${last.completedAt}`:null};
+}
+
+// Legacy backups omit this preference. Invalid values use the original default.
+export function floatingOpacity(value){return typeof value==='number'&&Number.isFinite(value)&&value>=20&&value<=100?value:55;}
+export function floatingVisible(interval,bottom){return interval!=null&&Number.isFinite(bottom)&&bottom<0;}
+
+// Derive intervals from valid completion timestamps, not display order.
+export function recalculateIntervals(session,item){
+ const ordered=item.sets.filter(valid).sort((a,b)=>a.completedAt-b.completedAt);
+ for(const x of item.sets)delete x.intervalMs;
+ for(let j=1;j<ordered.length;j++)ordered[j].intervalMs=activeElapsed(session,ordered[j-1].completedAt,ordered[j].completedAt);
+}
+export function completeSet(session,item,x,now){
+ if(x.completedAt==null&&Number.isInteger(x.reps)&&x.reps>=0&&(x.reps>0||x.failed)&&Number.isFinite(x.weight)&&x.weight>=0)x.completedAt=now;
+ recalculateIntervals(session,item);
+}

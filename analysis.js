@@ -30,3 +30,9 @@ export function previousHighlight(sets,previous){
  const ordinal=idx<0?normal.length:idx;
  return ordinal<previous.filter(s=>s.kind==='normal').length?ordinal:-1;
 }
+
+// Only completed sessions and matching equipment contribute to comparison.
+export function comparisonHistory(sessions,item){
+ return sessions.filter(s=>s.status==='done').flatMap(s=>s.items.map(x=>({...x,date:s.date,deload:s.deload??false}))).filter(x=>x.id!==item.id&&x.exerciseId===item.exerciseId&&x.endedAt&&!x.skipped&&['gym','machine'].every(k=>(x.snapshot?.[k]??'')===(item.snapshot?.[k]??''))).sort((a,b)=>b.endedAt-a.endedAt);
+}
+export function deltaClass(value,reference){return !(value>0&&reference>0)?'muted':value-reference>0.000001?'accent':value-reference< -0.000001?'negative':'muted';}

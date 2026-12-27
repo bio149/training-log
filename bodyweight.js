@@ -9,7 +9,8 @@ export function weightStats(records,asOf){
  const weeks=[...groups].map(([date,a])=>({date,mean:mean(a),count:a.length}));
  for(const w of weeks){const a=weeks.filter(x=>stamp(x.date)<=stamp(w.date)&&stamp(x.date)>stamp(w.date)-28*day);w.moving=a.length===4?mean(a.map(x=>x.mean)):null;}
  const key=weekKey(asOf), current=weeks.find(w=>w.date===key),previous=weeks.find(w=>stamp(w.date)===stamp(key)-7*day);
- const recent=weeks.filter(w=>stamp(w.date)>stamp(key)-28*day);let slope=null;
+ const anchor=current?.date??weeks.at(-1)?.date??key;
+ const recent=weeks.filter(w=>stamp(w.date)>stamp(anchor)-28*day);let slope=null;
  if(recent.length===4){const y=recent.map(w=>w.mean),m=mean(y);slope=y.reduce((s,v,i)=>s+(i-1.5)*(v-m),0)/5;}
  return {rows,weeks,latest:rows.at(-1)??null,current:current??null,previous:previous??null,delta:current&&previous?current.mean-previous.mean:null,slope};
 }

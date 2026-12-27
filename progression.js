@@ -11,16 +11,17 @@ export function cycleNext(state, sets, plan, e, context={}) {
  const p=e.plan??{}, c=p.cycle??{}, phases=c.phases??[[e.rangeMin,e.rangeMax]];
  const hold=reason=>({...state,reason});
  if(context.skip||context.deload||context.discard||context.offPlan||!context.week||state.lastWeek===context.week)return hold('hold');
- if(!plan.length||sets.length!==plan.length||sets.some((s,i)=>!Number.isInteger(s.reps)||s.reps<0||s.weight!==plan[i].weight||!(plan[i].min>0)))return hold('incomplete');
+ if(!plan.length||sets.length!==plan.length||sets.some((s,i)=>!Number.isInteger(s.reps)||s.reps<0||s.weight!==plan[i].weight||!Number.isInteger(plan[i].min)||!Number.isInteger(plan[i].max)||plan[i].min<=0||plan[i].max<plan[i].min))return hold('incomplete');
  if(p.independent){
   const children=state.children??plan.map(x=>({base:x.weight,start:x.weight}));
   if(children.length!==plan.length)return hold('incomplete');
   const proposed=children.map((child,i)=>cycleNext(child,[sets[i]],[plan[i]],{...e,plan:{...p,independent:false,cycle:{...c,...p.cycleOverrides?.[i],judge:"all"}}},context));
   const sign=p.structure==='ascending'?1:p.structure==='descending'?-1:0;
-  if(proposed.some(x=>x.reason==='invalid-reset')||(p.strict&&sign&&proposed.some((x,i)=>i&&sign*(x.base-proposed[i-1].base)<=0)))return {...state,children,lastWeek:context.week,reason:'hold'};
+  if(proposed.some(x=>['invalid-reset','invalid-phase'].includes(x.reason))||(p.strict&&sign&&proposed.some((x,i)=>i&&sign*(x.base-proposed[i-1].base)<=0)))return {...state,children,lastWeek:context.week,reason:'hold'};
   return {...state,children:proposed,lastWeek:context.week,reason:'independent'};
  }
  const phase=state.phase??0, base=state.base??plan[0].weight;
+ if(p.method==='phased'&&(!Array.isArray(phases)||!phases.length||!Number.isInteger(phase)||phase<0||phase>=phases.length||phases.some(r=>!Array.isArray(r)||r.length!==2||!Number.isInteger(r[0])||!Number.isInteger(r[1])||r[0]<=0||r[1]<r[0])))return hold('invalid-phase');
  const passed=(c.judge==='first'?sets.slice(0,1):sets).every((s,i)=>s.reps>=plan[i].min);
  const advance=()=>c.increment>0?roundWeight(base+c.increment,e):equipmentStep(base,1,e);
  const next={...state,lastWeek:context.week,phase,base};
@@ -33,3 +34,14 @@ export function cycleNext(state, sets, plan, e, context={}) {
  return {...next,phase:0,base:reset,start:reset,lastSuccess:null,cycle:(state.cycle??1)+1,reason:'reset'};
 }
 export function cyclePlan(e,state){const p=e.plan??{},phase=p.cycle?.phases?.[state.phase??0];if(p.independent){const initial=buildPlan(e,state.base);return initial.map((x,i)=>{const child=state.children?.[i];const r=p.method==='phased'?(p.cycleOverrides?.[i]?.phases??p.cycle?.phases)?.[child?.phase??0]:null;return {...x,weight:child?.base??x.weight,min:r?.[0]??x.min,max:r?.[1]??x.max}})}return buildPlan(phase?{...e,rangeMin:phase[0],rangeMax:phase[1],plan:{...p,ranges:undefined}}:e,state.base)}
+
+// Drop targets 70% of preceding load; rest-pause retains it.
+export function specialWeight(kind, previous, planned, e){
+ const w=previous?.weight??planned?.[0]?.weight??0;
+ if(kind!=='drop')return w;
+ const target=w*0.7,list=availableWeights(e);
+ if(list?.length){const lower=list.filter(x=>x<=w);return lower.length?lower.reduce((a,b)=>Math.abs(b-target)<Math.abs(a-target)-1e-9?b:a):w;}
+ const step=e.machine==='Dumbbell'?(target<=10?1:2):(Number(e.step)||2.5);
+ const rounded=Math.max(0,Math.round(Math.floor(target/step+0.5-1e-9)*step*100)/100);
+ return Math.min(w,rounded);
+}

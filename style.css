@@ -9,3 +9,18 @@
 #retry-save[hidden]{display:none}#retry-save{font-size:12px;padding:4px 8px;min-height:32px}
 
 #emergency-backup[hidden]{display:none}#emergency-backup{font-size:11px;padding:4px 6px;min-height:32px}header{flex-wrap:wrap}
+
+/* Keep native iOS date controls inside the content column. */
+input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;}
+input[type=date]::-webkit-date-and-time-value{min-width:0;text-align:center;}
+.metric-delta.negative{color:#f39b76}.set .sub{flex-wrap:wrap}.set .sub button{flex:0 0 auto;white-space:nowrap}.set .sub .set-estimate{min-width:0;flex:1 1 110px;overflow-wrap:anywhere}.set .rep-guidance{line-height:1.5;white-space:normal} .set input,.set select{font-size:16px}
+
+/* Trial layout: reserve safe-area space and keep numeric controls usable on narrow phones. */
+main{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+.set{grid-template-columns:24px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
+.set>*,.arrows>*,.set .sub>*{min-width:0}
+.arrows>div{flex:0 0 auto;display:flex;flex-direction:column;gap:2px}
+.arrows button{min-width:28px;min-height:26px;padding:0 5px}
+.set>span small{display:block;overflow-wrap:anywhere}
+nav button{min-width:0;padding:10px 2px;white-space:nowrap}
+@media(max-width:360px){main{padding-left:10px;padding-right:10px}section{padding:10px}.set{gap:4px}.set input,.set select{padding-left:2px;padding-right:2px}.arrows button{min-width:24px}nav{gap:2px;padding-left:4px;padding-right:4px}}

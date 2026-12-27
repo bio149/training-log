@@ -24,3 +24,8 @@ export function completeSet(session,item,x,now){
  if(x.completedAt==null&&Number.isInteger(x.reps)&&x.reps>=0&&(x.reps>0||x.failed)&&Number.isFinite(x.weight)&&x.weight>=0)x.completedAt=now;
  recalculateIntervals(session,item);
 }
+
+export function formatElapsed(ms){const n=Math.max(0,Math.floor(ms/1000)),m=String(Math.floor(n/60)%60).padStart(2,'0'),s=String(n%60).padStart(2,'0');return n>=3600?`${Math.floor(n/3600)}:${m}:${s}`:`${Math.floor(n/60)}:${s}`;}
+
+// Advisory only: never alter timestamps or automatically pause.
+export function longIdle(t){return (t.interval??t.elapsed??0)>=3600000;}

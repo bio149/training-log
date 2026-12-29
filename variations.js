@@ -57,6 +57,7 @@ import {valid} from './core.js';
 export function variationPlanSnapshot(item,v){
  const e=structuredClone(item.snapshot),p=v.settings??{};
  e.rangeMin=p.rangeMin??e.rangeMin;e.rangeMax=p.rangeMax??e.rangeMax;
+ for(const key of ['rest','major','minor','setup','form'])e[key]=p[key]??e[key];
  e.plan=structuredClone(p.plan??e.plan??{method:'double',structure:'straight',count:3});
  e.plan.count=item.variationPlan?.find(x=>x.id===v.id)?.sets??e.plan.count??3;
  return e;
@@ -89,7 +90,7 @@ export function prepareVariationPlan(data,item,v,week){
  else{state.planned=buildPlan(snapshot,base);if(p?.nextWeights?.length===state.planned.length)state.planned=state.planned.map((x,j)=>({...x,weight:p.nextWeights[j]>0||base===0?p.nextWeights[j]:x.weight}));}
  item.variationProgress.push(state);return state;
 }
-export function finishVariationPlans(data,item,week,deload){for(const state of item.variationProgress??[]){delete state.nextWeights;delete state.cycleNext;if(deload)continue;const v={id:state.id},e=state.snapshot,p=variationPlanHistory(data,item,v,e)[0],sets=variationSets(data,item,v.id).filter(x=>x.kind==='normal'&&valid(x));if(!sets.length)continue;if(['cycle','phased'].includes(e.plan.method)){if(state.importedCycleNext?.lastWeek===week)state.cycleNext=structuredClone(state.importedCycleNext);else if(p?.cycleNext?.lastWeek===week)state.cycleNext=structuredClone(p.cycleNext);else if(state.cycleUsed)state.cycleNext=cycleNext(state.cycleUsed,sets,state.planned,e,{week});}else state.nextWeights=nextDouble(sets,state.planned,e);}}
+export function finishVariationPlans(data,item,week,deload){for(const state of item.variationProgress??[]){delete state.nextWeights;delete state.cycleNext;if(deload)continue;const v={id:state.id},e=state.snapshot,p=variationPlanHistory(data,item,v,e)[0],sets=item.sets.filter(x=>x.variationId===v.id&&x.kind==='normal'&&valid(x));if(!sets.length)continue;if(['cycle','phased'].includes(e.plan.method)){if(state.importedCycleNext?.lastWeek===week)state.cycleNext=structuredClone(state.importedCycleNext);else if(p?.cycleNext?.lastWeek===week)state.cycleNext=structuredClone(p.cycleNext);else if(state.cycleUsed)state.cycleNext=cycleNext(state.cycleUsed,sets,state.planned,e,{week});}else state.nextWeights=nextDouble(sets,state.planned,e);}}
 
 import {updateNote} from './notes.js';
 export function prepareVariationNotes(data,item,id){
@@ -100,4 +101,10 @@ export function prepareVariationNotes(data,item,id){
 export function updateVariationNote(data,item,id,key,value,now){
  const n=prepareVariationNotes(data,item,id),v=variationsFor(data,item).find(v=>v.id===id);
  return updateNote(v.settings,{snapshot:n.snapshot,noteChanges:n.noteChanges,sets:variationSets(data,item,id)},key,value,now);
+}
+
+// Current settings and frozen visit plan are intentionally distinct.
+export function variationPlanDisplay(item,v){
+ const current=variationPlanSnapshot(item,v),state=item.variationProgress?.find(x=>x.id===v.id);
+ return {rangeMin:current.rangeMin,rangeMax:current.rangeMax,method:current.plan.method??'double',phases:current.plan.method==='phased'?current.plan.cycle?.phases??[]:[],frozen:!!state,changed:!!state&&(JSON.stringify(state.snapshot.plan)!==JSON.stringify(current.plan)||state.snapshot.rangeMin!==current.rangeMin||state.snapshot.rangeMax!==current.rangeMax)};
 }

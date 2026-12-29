@@ -49,3 +49,4 @@ button.partial-active{color:#78AEE8;border-color:#78AEE8}
 .variation-options small{display:block;overflow-wrap:anywhere;margin:5px 0}
 .variation-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0}
 .variation-actions button{min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:6px;font-size:12px}
+.history-set-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #30343a}.history-set-row>span{min-width:0;overflow-wrap:anywhere}.history-set-row>button{flex-shrink:0}.history-variation-label{display:block;color:var(--accent);font-size:12px}.history-variation-summary{margin:10px 0;padding:8px;border:1px solid #393e45;border-radius:8px}.history-variation-summary details+details{border-top:1px solid #393e45;margin-top:8px;padding-top:8px}

@@ -1,5 +1,5 @@
 import {metrics,valid,corrected,estimateRM} from './core.js';
-export function trend(history,key='max',limit=10){return history.filter(x=>{const m=metrics(x.sets,x.snapshot.multiplier);return key==='max'?m.max>0:m.n>0||m.sp>0}).slice().sort((a,b)=>a.endedAt-b.endedAt).slice(-limit).map(x=>({date:x.date,value:metrics(x.sets,x.snapshot.multiplier)[key]}));}
+export function trend(history,key='max',limit=10){return history.filter(x=>{const m=metrics(x.sets,x.snapshot.multiplier);return key==='max'?m.max>0:m.n>0||m.sp>0}).slice().sort((a,b)=>a.endedAt-b.endedAt).slice(-limit).map(x=>({id:x.id,date:x.date,value:metrics(x.sets,x.snapshot.multiplier)[key],noteChanges:x.noteChanges??[]}));}
 export function setEstimate(s){return s&&s.kind==='normal'&&valid(s)?estimateRM(s.weight,s.reps,s.correctedRpe??(s.failed?10:s.rpe)):null;}
 export function setDelta(sets,previous,id){const normal=corrected(sets).filter(s=>s.kind==='normal'),idx=normal.findIndex(s=>s.id===id),a=normal[idx],b=corrected(previous??[]).filter(s=>s.kind==='normal')[idx];if(setEstimate(a)==null||setEstimate(b)==null)return null;return {weight:a.weight-b.weight,reps:a.reps-b.reps,max:setEstimate(a)-setEstimate(b)};}
 export function targetReps(weight,reference){if(!(Number.isFinite(weight)&&Number.isFinite(reference)&&weight>0&&reference>0))return null;const raw=31*(reference/weight)-30;if(!Number.isSafeInteger(Math.floor(raw))||raw>=Number.MAX_SAFE_INTEGER-2)return null;let n=Math.max(1,Math.floor(raw+1e-9)+1);while(estimateRM(weight,n,10)<=reference)n++;return n;}
@@ -36,3 +36,40 @@ export function comparisonHistory(sessions,item){
  return sessions.filter(s=>s.status==='done').flatMap(s=>s.items.map(x=>({...x,date:s.date,deload:s.deload??false}))).filter(x=>x.id!==item.id&&x.exerciseId===item.exerciseId&&x.endedAt&&!x.skipped&&['gym','machine'].every(k=>(x.snapshot?.[k]??'')===(item.snapshot?.[k]??''))).sort((a,b)=>b.endedAt-a.endedAt);
 }
 export function deltaClass(value,reference){return !(value>0&&reference>0)?'muted':value-reference>0.000001?'accent':value-reference< -0.000001?'negative':'muted';}
+
+// Mark only recorded changes, not inferred differences between snapshots.
+export function trendNoteGroups(rows,current,live){
+ const groups=rows.map((r,index)=>({index,date:r.date,changes:r.noteChanges??[],current:false}));
+ if(current?.noteChanges?.length)groups.push({index:live==null?null:rows.length,date:current.date??'',changes:current.noteChanges,current:true});
+ return groups.filter(g=>g.changes.length);
+}
+
+// Compare adjacent unchanged conditions, at most three completed visits per side.
+// A visit with a change after any recorded set is conservatively excluded.
+export function noteComparison(history,current,target,limit=3){
+ const rows=[...history,...(current?[current]:[])].sort((a,b)=>(a.endedAt??Infinity)-(b.endedAt??Infinity));
+ if(!target?.id)return null;const index=rows.findIndex(x=>x.id===target.id);if(index<0)return null;
+ const changes=x=>x.noteChanges??[];
+ const mixed=x=>changes(x).some(n=>n.setCount>0);
+ const conditions=x=>['setup','form'].map(k=>x.snapshot?.[k]??'');
+ const initial=x=>conditions(x).map((v,j)=>changes(x).find(n=>n.key===['setup','form'][j])?.before??v);
+ const same=(a,b)=>a.every((v,j)=>v===b[j]);
+ const eligible=x=>x.endedAt&&!x.skipped&&x.sets.some(s=>s.kind==='normal'&&valid(s));
+ const before=[],after=[];const old=initial(target),next=conditions(target);
+ if(same(old,next))return null;
+ for(let j=index-1;j>=0&&before.length<limit;j--){const x=rows[j];if(x.noteConditionsKnown===false||mixed(x)||!same(conditions(x),old))break;if(eligible(x))before.unshift(x);if(changes(x).length)break;}
+ for(let j=index;j<rows.length&&after.length<limit;j++){const x=rows[j];if(x.noteConditionsKnown===false||j>index&&(changes(x).length||!same(conditions(x),next)))break;if(!mixed(x)&&eligible(x))after.push(x);}
+ const summarize=xs=>{const ms=xs.map(x=>metrics(x.sets,x.snapshot.multiplier));const rs=xs.flatMap(x=>corrected(x.sets).filter(s=>s.kind==='normal'&&valid(s)).map(s=>s.correctedRpe)).filter(Number.isFinite);const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;return {count:xs.length,max:avg(ms.map(m=>m.max).filter(v=>v>0)),rpe:avg(rs),er:avg(ms.map(m=>m.er)),total:avg(ms.map(m=>m.total))};};
+ return {before:summarize(before),after:summarize(after),mixed:mixed(target)};
+}
+
+// Explicit comparison periods are independent of ordinary memo edits and progression state.
+export function comparisonPeriodKey(item){return JSON.stringify([item.exerciseId,item.snapshot?.gym??'',item.snapshot?.machine??'']);}
+export function periodHistory(history,since){if(!Number.isFinite(since))return history;return history.filter(x=>{const times=x.sets.filter(s=>s.completedAt!=null).map(s=>s.completedAt);return times.length>0&&times.every(t=>Number.isFinite(t)&&t>=since);});}
+export function canStartComparisonPeriod(item){return !!item&&!item.endedAt&&!item.sets.some(s=>s.completedAt!=null);}
+export function pbReference(history,mode,since){const rows=mode==='period'?periodHistory(history,since):history;return Math.max(0,...rows.map(x=>metrics(x.sets,x.snapshot.multiplier).max));}
+
+// Full note timeline remains independent of the graph window and PB period.
+export function allNoteGroups(history,current){
+ return [...(current?.noteChanges?.length?[{id:current.id,date:current.date??'',changes:current.noteChanges,current:true}]:[]),...history.filter(x=>x.noteChanges?.length).slice().sort((a,b)=>b.endedAt-a.endedAt).map(x=>({id:x.id,date:x.date,changes:x.noteChanges,current:false}))];
+}

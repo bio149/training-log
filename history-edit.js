@@ -1,4 +1,5 @@
-import {valid,sideReps,weekStart} from './core.js';
+import {finishVariationPlans} from './variations.js';
+import {valid,sideReps,weekStart,anyPartial} from './core.js';
 import {stackMatch} from './stack.js';
 import {planHistory} from './guard.js';
 import {nextDouble,cycleNext} from './progression.js';
@@ -22,10 +23,11 @@ export function editHistorySet(data,sessionId,itemId,setId,patch){
  x.weight=patch.weight;
  if(i.snapshot.stack)x.stackState=stackMatch(i.snapshot.stack,x.weight);
  if(x.kind==='normal')x.rpe=number('rpe',0,10,.5);
- if(x.split){x.left=number('left',0,Infinity);x.right=number('right',0,Infinity);x.leftFailed=!!patch.leftFailed;x.rightFailed=!!patch.rightFailed;sideReps(x)}else{x.reps=number('reps',0,Infinity);x.failed=!!patch.failed;if(x.failed)x.rpe=10}
- if(!valid(x))throw Error('0 Repは失敗セットのみ有効です');
+ for(const k of (x.split?['leftPartial','rightPartial']:['partial']))if(patch[k]!==undefined)x[k]=number(k,0,Number.MAX_SAFE_INTEGER);if(x.split){x.left=number('left',0,Infinity);x.right=number('right',0,Infinity);x.leftFailed=!!patch.leftFailed;x.rightFailed=!!patch.rightFailed;sideReps(x)}else{x.reps=number('reps',0,Infinity);x.failed=!!patch.failed;if(x.failed)x.rpe=10}
+ if(anyPartial(x))x.rpe=10;if(!valid(x))throw Error('0 RepはFまたはPが必要です');
  const next={...i,sets:i.sets.map(z=>z.id===setId?x:{...z})};
  delete next.nextWeights;delete next.cycleNext;
  if(next.planned&&!s.deload){const e=next.snapshot,ss=next.sets.filter(z=>z.kind==='normal'&&valid(z));if(['cycle','phased'].includes(e.plan?.method)){const week=weekStart(new Date(s.date+'T12:00:00'));const p=planHistory(data.sessions.filter(z=>z.status==='done'&&data.sessions.indexOf(z)<data.sessions.indexOf(s)).flatMap(z=>z.items.map(y=>({...y,deload:z.deload}))).filter(y=>y.exerciseId===i.exerciseId&&y.endedAt).sort((a,b)=>b.endedAt-a.endedAt),e)[0];if(p?.cycleNext?.lastWeek===week)next.cycleNext=p.cycleNext;else if(next.cycleUsed)next.cycleNext=cycleNext(next.cycleUsed,ss,next.planned,e,{week});}else next.nextWeights=nextDouble(ss,next.planned,e)}
+ if(next.variationProgress?.length){next.variationProgress=structuredClone(next.variationProgress);finishVariationPlans(data,next,weekStart(new Date(s.date+'T12:00:00')),s.deload);}
  recalculateIntervals(s,next);s.items=s.items.map(z=>z.id===itemId?next:z);return next;
 }

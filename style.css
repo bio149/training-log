@@ -24,3 +24,28 @@ main{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
 .set>span small{display:block;overflow-wrap:anywhere}
 nav button{min-width:0;padding:10px 2px;white-space:nowrap}
 @media(max-width:360px){main{padding-left:10px;padding-right:10px}section{padding:10px}.set{gap:4px}.set input,.set select{padding-left:2px;padding-right:2px}.arrows button{min-width:24px}nav{gap:2px;padding-left:4px;padding-right:4px}}
+
+/* Keep special labels intact and place floating timer above the weekly strip. */
+.set-label{white-space:nowrap;font-size:.8rem;font-variant-numeric:tabular-nums}
+.side-reps label{display:flex;align-items:center;gap:3px;margin:0}
+.side-reps label span{font-size:10px;color:var(--muted);flex:none}
+.side-reps input{min-width:0;width:100%}
+.floating{top:auto;bottom:calc(88px + env(safe-area-inset-bottom));right:12px;background:#141619;border-radius:6px;padding:2px 6px;z-index:2}
+.floating[hidden]{display:none}
+
+.weekly{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.weekly .floating{position:static;flex:none;font-size:16px;padding:0;background:none;order:2}
+
+.trend-expanded{max-height:60vh;overflow:auto}.trend-note{border-top:1px solid #3a3e45;padding:8px 0}.trend-note summary{color:#78AEE8;cursor:pointer}.trend-note div{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:8px}
+.note-comparison{margin-top:10px;padding:8px;border-top:1px solid #41454d;font-size:13px;line-height:1.6}.note-comparison small{display:block;color:var(--muted,#8e949d)}
+
+button.partial-active{color:#78AEE8;border-color:#78AEE8}
+.variation-tabs{display:flex;gap:4px;margin:6px 0}.variation-tabs button{flex:1;min-width:0;overflow-wrap:anywhere}.variation-tabs.many{overflow-x:auto}.variation-tabs.many button{flex:0 0 auto;min-width:76px}.variation-panel{margin:6px 0}
+/* CP77: keep switching visible; secondary actions collapse independently. */
+.variation-tabs button{min-height:44px;padding:6px 4px;font-size:14px;line-height:1.25;white-space:normal}
+.variation-tabs.many{scroll-snap-type:x proximity;padding-bottom:4px;overscroll-behavior-inline:contain}
+.variation-tabs.many button{scroll-snap-align:nearest;max-width:160px}
+.variation-options summary{font-size:12px;color:var(--muted);padding:8px 0}
+.variation-options small{display:block;overflow-wrap:anywhere;margin:5px 0}
+.variation-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0}
+.variation-actions button{min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:6px;font-size:12px}

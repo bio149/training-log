@@ -17,7 +17,7 @@ export function createSaveStatus(show){
  return {hasUnsaved(){return state==='pending'||state==='error'},canRetry(){return state==='error'},ready(){if(!latest)publish('ready')},begin(){const token=++latest;publish('pending');return token},end(token,ok){if(token===latest)publish(ok?'saved':'error')}};
 }
 // Compare and write in the same serialized IndexedDB transaction.
-export function commitRevision(db,expected,next,before){
+export function commitRevision(db,expected,next,before,backupKey='before-restore'){
  const snap=structuredClone(next), backup=before===undefined?undefined:structuredClone(before);
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('snapshots','readwrite'),store=tx.objectStore('snapshots');let failure;
@@ -27,7 +27,7 @@ export function commitRevision(db,expected,next,before){
   const r=store.get('revision');
   r.onsuccess=()=>{try{
    if((r.result??0)!==expected)throw Error('別の画面でデータが更新されました。この画面のバックアップを取得してから再起動してください。');
-   if(backup!==undefined)store.put(backup,'before-restore');
+   if(backup!==undefined)store.put(backup,backupKey);
    store.put(snap,'main');store.put(expected+1,'revision');
   }catch(e){failure=e;tx.abort()}};
  });

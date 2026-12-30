@@ -42,3 +42,25 @@ export function setLabels(sets){
  let normal=0,warm=0;const counts=new Map();
  return sets.map(x=>{if(x.kind==='normal')return String(++normal);if(x.kind==='warmup')return 'W'+(++warm);const prefix=x.kind==='drop'?'D':'RP',key=x.parentId+':'+prefix,n=(counts.get(key)??0)+1;counts.set(key,n);return prefix+n;});
 }
+
+// Keep legacy seconds untouched until the user changes either picker.
+export function intervalParts(value){
+ const n=Number(value);return Number.isFinite(n)&&n>0?{minutes:Math.floor(n/60),seconds:n%60}:{minutes:3,seconds:0};
+}
+export function intervalSelection(minutes,seconds){
+ const m=Math.max(0,Math.min(10,Math.trunc(Number(minutes)||0)));
+ const s=m===10?0:Math.max(0,Math.min(55,Math.round((Number(seconds)||0)/5)*5));
+ return m*60+s;
+}
+export function intervalPicker(value){
+ const {minutes,seconds}=intervalParts(value);
+ const options=(values,selected,unit)=>[...new Set([...values,selected])].sort((a,b)=>a-b).map(n=>`<option value="${n}"${n===selected?' selected':''}>${n} ${unit}</option>`).join('');
+ return `<div data-interval-picker><input type="hidden" name="rest" value="${minutes*60+seconds}"><div class="interval-picker-row"><label>インターバル（分）<select data-interval-min>${options(Array.from({length:11},(_,i)=>i),minutes,'分')}</select></label><label>秒<select data-interval-sec${minutes===10&&seconds===0?' disabled':''}>${options(Array.from({length:12},(_,i)=>i*5),seconds,'秒')}</select></label></div></div>`;
+}
+export function changeIntervalPicker(target){
+ if(!target.matches('[data-interval-min],[data-interval-sec]'))return;
+ const root=target.closest('[data-interval-picker]'),m=root.querySelector('[data-interval-min]'),s=root.querySelector('[data-interval-sec]');
+ const value=intervalSelection(m.value,s.value),p={minutes:Math.floor(value/60),seconds:value%60};
+ m.value=String(p.minutes);s.value=String(p.seconds);s.disabled=p.minutes===10;root.querySelector('[name="rest"]').value=String(value);
+ for(const el of [m,s])for(const opt of [...el.options])if(el===m?Number(opt.value)>10:Number(opt.value)%5!==0)opt.remove();
+}

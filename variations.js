@@ -36,7 +36,7 @@ export function variationForAddition(item,kind,parent,selected){
 // Menu choices reference shared IDs, never copies of variation masters.
 export function menuVariationPlan(data,exercise,entries){
  const allowed=variationsFor(data,{exerciseId:exercise.id,snapshot:exercise});
- const seen=new Set();return entries.map(({id,sets})=>{if(!allowed.some(v=>v.id===id)||seen.has(id)||!Number.isInteger(sets)||sets<1||sets>99)throw Error('バリエーション・予定セット数を確認してください');seen.add(id);return {id,sets};});
+ const seen=new Set();return entries.map(({id,sets})=>{if(!allowed.some(v=>v.id===id)||seen.has(id)||!Number.isInteger(sets)||sets<1||sets>99)throw Error('バリエーション・予定セット数を確認してください');const plan=allowed.find(v=>v.id===id)?.settings?.plan??exercise.plan;if(plan&&(plan.grouped||plan.independent||plan.ranges||plan.cycle?.phaseRanges)&&sets!==plan.count)throw Error("重量進行設定と予定セット数を一致させてください");seen.add(id);return {id,sets};});
 }
 export function updateVariationSettings(data,item,id,patch){
  const v=variationsFor(data,item).find(v=>v.id===id);if(!v)throw Error('Variation scope');

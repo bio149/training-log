@@ -14,3 +14,5 @@ export function weightStats(records,asOf){
  if(recent.length===4){const y=recent.map(w=>w.mean),m=mean(y);slope=y.reduce((s,v,i)=>s+(i-1.5)*(v-m),0)/5;}
  return {rows,weeks,latest:rows.at(-1)??null,current:current??null,previous:previous??null,delta:current&&previous?current.mean-previous.mean:null,slope};
 }
+export function selectedWeightRows(records,dates){return records.filter(r=>dates.has(r.date))}
+export function removeWeightRows(records,dates){return records.filter(r=>!dates.has(r.date))}

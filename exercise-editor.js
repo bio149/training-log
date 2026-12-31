@@ -20,6 +20,20 @@ export function setupExerciseEditor(f,exercises){
  const el=n=>f.elements.namedItem(n), label=n=>el(n).closest('label');
  const show=(n,yes)=>{label(n).hidden=!yes};
  for(const n of ['gym','machine','major','minor']){const list=document.createElement('datalist');list.id='exercise-options-'+n;for(const v of new Set([...exercises.map(e=>e[n]),...(n==='minor'?['Overall']:[])].filter(Boolean))){const o=document.createElement('option');o.value=v;list.append(o)}el(n).setAttribute('list',list.id);f.append(list)}
+ // Preserve the stored equipment identity until a deliberate selection.
+ const machine=el('machine'), machineLabel=label('machine'), picker=document.createElement('select');
+ const types=['Dumbbell','Barbell','Plate Loaded（両側）','Plate Loaded（片側）','Selectorized','Other'];
+ for(const type of types){const o=document.createElement('option');o.value=type;o.textContent=type;picker.append(o)}
+ picker.setAttribute('aria-label','Machine 種別');machineLabel.before(picker);picker.value=types.slice(0,-1).includes(machine.value)?machine.value:machine.value==='Machine'?'Selectorized':'Other';
+ const stepHint=document.createElement('small');label('step').after(stepHint);
+ const multiplier=el('multiplier'), multiplierLabel=label('multiplier'), multiplierPicker=document.createElement('select');
+ for(const [value,text] of [['1','×1 — 記録重量が総重量'],['2','×2 — 記録重量が片側分（両側合計）']]){const o=document.createElement('option');o.value=value;o.textContent=text;multiplierPicker.append(o)}
+ if(!['1','2'].includes(multiplier.value)){const o=document.createElement('option');o.value=multiplier.value;o.textContent='既存倍率 ×'+multiplier.value;multiplierPicker.append(o)}
+ multiplierPicker.value=multiplier.value;multiplierPicker.setAttribute('aria-label','負荷量倍率');multiplierLabel.before(multiplierPicker);multiplierLabel.hidden=true;
+ multiplierPicker.addEventListener('change',()=>{multiplier.value=multiplierPicker.value;preview()});
+ function equipmentDisplay(){machineLabel.hidden=picker.value!=='Other';show('step',picker.value!=='Dumbbell');stepHint.textContent=picker.value==='Dumbbell'?'重量刻み：10kg以下 1kg / 10kg超 2kg（自動）':picker.value==='Selectorized'?'Stack設定を優先します。未設定の場合は重量刻みを使用します。':'';}
+ picker.addEventListener('change',()=>{const t=picker.value;if(t==='Other'){machine.value='';machineLabel.hidden=false;machine.focus()}else{machine.value=t;el('step').value=t==='Plate Loaded（片側）'?'1.25':'2.5';if(t!=='Selectorized')el('stackMode').value='none';multiplier.value=t==='Dumbbell'||t==='Plate Loaded（片側）'?'2':'1';multiplierPicker.value=multiplier.value}equipmentDisplay();refresh()});
+ equipmentDisplay();
  const stackPanel=document.createElement('div'),phasePanel=document.createElement('div');
  for(const [name,panel,phase] of [['stackValues',stackPanel,false],['phases',phasePanel,true]]){label(name).after(panel);numericList(panel,el(name).value,phase,v=>{el(name).value=v;if(phase)drawMatrix();preview()},false,phase?i=>{if(matrixToggle.checked&&!confirm("このPhaseの個別Rangeを削除しますか？"))return false;matrixDraft.splice(i,1);matrixKey="";return true}:null);label(name).hidden=true}
  const groupRaw=el('groupIds'), groupPanel=document.createElement('div');label('groupIds').after(groupPanel);const custom=document.createElement('input');custom.type='checkbox';custom.checked=!!groupRaw.value;const customLabel=document.createElement('label');customLabel.append(custom,' 任意のセットグループ');groupPanel.append(customLabel);const groupRows=document.createElement('div');groupPanel.append(groupRows);let ids=groupRaw.value?groupRaw.value.split(',').map(Number):[];

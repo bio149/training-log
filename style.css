@@ -59,3 +59,14 @@ button.partial-active{color:#78AEE8;border-color:#78AEE8}
 
 .exercise-category{margin:8px 0;padding:10px;border:1px solid #42464d;border-radius:10px}.exercise-category summary{cursor:pointer;padding:8px}.exercise-category section{margin:6px 0}
 .interval-picker-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.interval-picker-row select{width:100%}
+
+/* Fixed workout progress, separate from input rows and weekly totals. */
+.workout-dock{display:grid;gap:4px;padding:6px 16px;z-index:3}.workout-dock #set-progress{margin:0;padding:0;background:none;font-size:12px}.workout-dock #set-progress.target-complete{color:var(--accent)}.set-bar{display:flex;gap:3px;height:6px}.set-bar span{flex:1;background:#41464d;border-radius:2px}.set-bar span.done{background:var(--accent)}#dock-interval{padding:4px 8px;border-radius:6px;font-variant-numeric:tabular-nums}#dock-interval.ready{background:var(--accent);color:var(--bg);font-weight:700}.interval-track{height:5px;background:#41464d;border-radius:4px;overflow:hidden;margin-top:3px}#interval-fill{height:100%;background:#60a5fa}.ready #interval-fill{background:#34431e}main:has(.workout-dock){padding-bottom:230px;scroll-padding-bottom:230px}.session-clock{background:var(--panel);padding:12px;border-radius:10px;margin:8px 0}.next-exercise{border-color:var(--accent);color:var(--accent)}
+#next-weight{margin:0;font-size:12px}#next-weight summary{cursor:pointer;color:var(--accent);padding:4px 0}.next-weight-body{max-height:25vh;overflow:auto;padding:6px 0}.next-weight-row{display:flex;justify-content:space-between;gap:8px}.next-weight-body>div{padding:4px 0;border-bottom:1px solid #41464d}
+/* Reserve actual dock and navigation height, including expanded conditions. */
+.workout-dock{bottom:var(--nav-height,calc(57px + env(safe-area-inset-bottom)));gap:3px;padding:5px 12px;max-height:48dvh;overflow-y:auto;overscroll-behavior:contain}
+main:has(.workout-dock){padding-bottom:calc(var(--nav-height,70px) + var(--dock-height,160px) + 16px)}
+html:has(.workout-dock){scroll-padding-bottom:calc(var(--nav-height,70px) + var(--dock-height,160px) + 16px)}
+#next-weight summary{overflow-wrap:anywhere}.next-weight-body{max-height:min(20dvh,180px);overscroll-behavior:contain}
+/* During text entry prioritize the input area; restore dock on blur. */
+body:has(main input:focus,main textarea:focus) .workout-dock{visibility:hidden;pointer-events:none}

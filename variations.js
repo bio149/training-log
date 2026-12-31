@@ -54,6 +54,12 @@ export function variationPeriodKey(item,variationId){return variationId?JSON.str
 import {buildPlan,cyclePlan,cycleNext,nextDouble} from './progression.js';
 import {planHistory,cycleStart,initialPlanWeight} from './guard.js';
 import {valid} from './core.js';
+import {partialCompletion} from './partial-progression.js';
+export function variationPartialCandidate(data,item,state,week,deload,choices){
+ const sameWeek=data.sessions.some(s=>s.date&&s.date>=week&&s.date<new Date(Date.parse(week)+7*86400000).toISOString().slice(0,10)&&s.items.some(h=>h.id!==item.id&&h.endedAt&&!h.skipped&&variationScope(h)===variationScope(item)&&h.sets.some(x=>x.variationId===state.id&&x.kind==='normal'&&valid(x))));
+ return partialCompletion(state.snapshot,state.cycleUsed,state.planned,item.sets.filter(x=>x.variationId===state.id&&x.kind==='normal'&&valid(x)),choices,{week,deload,sameWeek:sameWeek||state.importedCycleNext?.lastWeek===week});
+}
+
 export function variationPlanSnapshot(item,v){
  const e=structuredClone(item.snapshot),p=v.settings??{};
  e.rangeMin=p.rangeMin??e.rangeMin;e.rangeMax=p.rangeMax??e.rangeMax;
@@ -90,7 +96,7 @@ export function prepareVariationPlan(data,item,v,week){
  else{state.planned=buildPlan(snapshot,base);if(p?.nextWeights?.length===state.planned.length)state.planned=state.planned.map((x,j)=>({...x,weight:p.nextWeights[j]>0||base===0?p.nextWeights[j]:x.weight}));}
  item.variationProgress.push(state);return state;
 }
-export function finishVariationPlans(data,item,week,deload){for(const state of item.variationProgress??[]){delete state.nextWeights;delete state.cycleNext;if(deload)continue;const v={id:state.id},e=state.snapshot,p=variationPlanHistory(data,item,v,e)[0],sets=item.sets.filter(x=>x.variationId===v.id&&x.kind==='normal'&&valid(x));if(!sets.length)continue;if(['cycle','phased'].includes(e.plan.method)){if(state.importedCycleNext?.lastWeek===week)state.cycleNext=structuredClone(state.importedCycleNext);else if(p?.cycleNext?.lastWeek===week)state.cycleNext=structuredClone(p.cycleNext);else if(state.cycleUsed)state.cycleNext=cycleNext(state.cycleUsed,sets,state.planned,e,{week});}else state.nextWeights=nextDouble(sets,state.planned,e);}}
+export function finishVariationPlans(data,item,week,deload,choicesById={}){for(const state of item.variationProgress??[]){delete state.partialIncrease;delete state.nextWeights;delete state.cycleNext;if(deload)continue;const v={id:state.id},e=state.snapshot,p=variationPlanHistory(data,item,v,e)[0],sets=item.sets.filter(x=>x.variationId===v.id&&x.kind==='normal'&&valid(x));if(!sets.length)continue;if(['cycle','phased'].includes(e.plan.method)){if(state.importedCycleNext?.lastWeek===week)state.cycleNext=structuredClone(state.importedCycleNext);else if(p?.cycleNext?.lastWeek===week)state.cycleNext=structuredClone(p.cycleNext);else if(state.cycleUsed)state.cycleNext=cycleNext(state.cycleUsed,sets,state.planned,e,{week});}else state.nextWeights=nextDouble(sets,state.planned,e);const result=variationPartialCandidate(data,item,state,week,deload,choicesById[state.id]);if(result){if(result.cycleNext)state.cycleNext=result.cycleNext;else state.nextWeights=result.nextWeights;state.partialIncrease={choices:result.choices,weights:result.weights};}}}
 
 import {updateNote} from './notes.js';
 export function prepareVariationNotes(data,item,id){

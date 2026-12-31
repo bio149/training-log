@@ -1,8 +1,8 @@
 // Exact legacy alias only. Never merge distinct variation identities or PB periods.
 export function normalizeMachines(source){
  const next=structuredClone(source);let changed=false;
- const key=(raw,index)=>{try{const a=JSON.parse(raw);if(Array.isArray(a)&&a[index]==='Machine'){a[index]='Selectorized';return JSON.stringify(a)}}catch{}return raw};
- const equipment=e=>{if(!e)return;if(e.machine==='Machine'){e.machine='Selectorized';changed=true}if(e.migrationSeed?.key){const k=key(e.migrationSeed.key,1);if(k!==e.migrationSeed.key){e.migrationSeed.key=k;changed=true}}};
+ const key=(raw,index)=>{try{const a=JSON.parse(raw);if(Array.isArray(a)&&['Machine','Cable'].includes(a[index])){a[index]='Selectorized';return JSON.stringify(a)}}catch{}return raw};
+ const equipment=e=>{if(!e)return;if(['Machine','Cable'].includes(e.machine)){e.machine='Selectorized';changed=true}if(e.migrationSeed?.key){const k=key(e.migrationSeed.key,1);if(k!==e.migrationSeed.key){e.migrationSeed.key=k;changed=true}}};
  for(const e of next.exercises??[])equipment(e);
  for(const s of next.sessions??[])for(const i of s.items??[]){equipment(i.snapshot);for(const v of i.variationProgress??[])equipment(v.snapshot)}
  const settings=next.settings??{};

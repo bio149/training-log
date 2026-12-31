@@ -24,7 +24,7 @@ export function setupExerciseEditor(f,exercises){
  const machine=el('machine'), machineLabel=label('machine'), picker=document.createElement('select');
  const types=['Dumbbell','Barbell','Plate Loaded（両側）','Plate Loaded（片側）','Selectorized','Other'];
  for(const type of types){const o=document.createElement('option');o.value=type;o.textContent=type;picker.append(o)}
- picker.setAttribute('aria-label','Machine 種別');machineLabel.before(picker);picker.value=types.slice(0,-1).includes(machine.value)?machine.value:machine.value==='Machine'?'Selectorized':'Other';
+ picker.setAttribute('aria-label','Machine 種別');machineLabel.before(picker);picker.value=types.slice(0,-1).includes(machine.value)?machine.value:['Machine','Cable'].includes(machine.value)?'Selectorized':'Other';
  const stepHint=document.createElement('small');label('step').after(stepHint);
  const multiplier=el('multiplier'), multiplierLabel=label('multiplier'), multiplierPicker=document.createElement('select');
  for(const [value,text] of [['1','×1 — 記録重量が総重量'],['2','×2 — 記録重量が片側分（両側合計）']]){const o=document.createElement('option');o.value=value;o.textContent=text;multiplierPicker.append(o)}

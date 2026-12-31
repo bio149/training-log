@@ -70,3 +70,10 @@ html:has(.workout-dock){scroll-padding-bottom:calc(var(--nav-height,70px) + var(
 #next-weight summary{overflow-wrap:anywhere}.next-weight-body{max-height:min(20dvh,180px);overscroll-behavior:contain}
 /* During text entry prioritize the input area; restore dock on blur. */
 body:has(main input:focus,main textarea:focus) .workout-dock{visibility:hidden;pointer-events:none}
+
+.set-label.progress-latest,#set-progress{background:linear-gradient(to top,#597D38 0 var(--set-fill,0%),#30343A var(--set-fill,0%) 100%);border-radius:6px;color:#F1F3F5;text-align:center;padding:5px 2px;font-weight:700}.set-label.progress-latest.target-complete,#set-progress.target-complete{background:#C4F56A;color:#141619}#set-progress{display:inline-block;font-size:12px;padding:4px 8px;vertical-align:middle}.next-compact{display:flex;flex-wrap:wrap;gap:2px 8px;max-height:3.5em;overflow:auto;font-size:11px;font-weight:400;margin-top:3px}.next-compact>span{display:inline-block}#next-weight[open] .next-compact{display:none}
+
+/* CP133: prevent iOS focus zoom across every form without disabling pinch zoom. */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea,[contenteditable=true]{font-size:16px;max-width:100%;box-sizing:border-box}
+.next-compact{max-height:4.5em;line-height:1.5;overscroll-behavior:contain}.next-compact .condition-met{color:var(--accent)}.next-compact .condition-missed{color:#f1b56b}.next-compact .condition-pending{color:var(--muted)}
+.partial-dialog{color:#F1F3F5;background:#202329;border:1px solid #454950;border-radius:12px;width:min(90vw,420px);max-height:80dvh;overflow:auto;padding:16px}.partial-dialog::backdrop{background:#000a}.partial-dialog form{display:grid;gap:10px}.partial-dialog select{font-size:16px;width:100%}.partial-dialog button{min-height:44px}

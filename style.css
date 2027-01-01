@@ -78,3 +78,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 .next-compact{max-height:4.5em;line-height:1.5;overscroll-behavior:contain}.next-compact .condition-met{color:var(--accent)}.next-compact .condition-missed{color:#f1b56b}.next-compact .condition-pending{color:var(--muted)}
 .partial-dialog{color:#F1F3F5;background:#202329;border:1px solid #454950;border-radius:12px;width:min(90vw,420px);max-height:80dvh;overflow:auto;padding:16px}.partial-dialog::backdrop{background:#000a}.partial-dialog form{display:grid;gap:10px}.partial-dialog select{font-size:16px;width:100%}.partial-dialog button{min-height:44px}
 .session-item-done{border-left:3px solid var(--accent);background:#202b24}.session-done-mark{color:var(--accent)}.session-item-skipped{opacity:.7}
+
+/* CP152: keep exercise names separate from mobile controls. */
+.session-item-name{display:block;overflow-wrap:anywhere;margin-bottom:10px}.session-item-actions{gap:6px}.session-item-actions button{min-height:44px;padding:8px 6px;white-space:nowrap}.session-item-actions .tiny{flex:0 0 44px;width:44px}.partial-dialog form{gap:8px}.partial-dialog form h2,.partial-dialog form p,.partial-dialog form label{margin:0}.partial-dialog form h2{margin-bottom:4px}.partial-dialog form button{margin:0}

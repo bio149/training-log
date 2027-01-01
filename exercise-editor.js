@@ -1,3 +1,4 @@
+import {setupCategories,unilateralDefault} from './categories.js';
 import {buildPlan,cyclePlan} from './progression.js';
 import {parsePlan} from './plan-settings.js';
 import {parseStack} from './stack.js';
@@ -16,10 +17,11 @@ export function numericList(panel,raw,phase,onChange,optional=false,onDelete=nul
  draft.forEach((r,i)=>{const row=document.createElement('div');row.className='numeric-list-row';const title=document.createElement('span');title.textContent=phase?'Phase '+(i+1):'#'+(i+1);row.append(title);for(let j=0;j<(phase?2:1);j++){const input=document.createElement('input');input.type='number';input.min=phase?'1':'0';input.step=phase?'1':'any';input.value=r[j]??'';input.setAttribute('aria-label',title.textContent+' '+(phase?(j?'上限':'下限'):'kg'));input.addEventListener('input',()=>{r[j]=input.value;sync()});row.append(input)}const del=document.createElement('button');del.type='button';del.textContent='削除';del.disabled=!optional&&draft.length===1;del.addEventListener('click',()=>{if(onDelete&&onDelete(i)===false)return;draft.splice(i,1);sync();draw()});row.append(del);panel.append(row)});
  const add=document.createElement('button');add.type='button';add.textContent=phase?'＋ Phase':'＋ 重量';add.disabled=draft.length>=1000;add.addEventListener('click',()=>{draft.push(phase?['8','12']:['']);sync();draw()});panel.append(add);if(optional&&!draft.length){const note=document.createElement('small');note.textContent='共通Phase設定を使用';panel.append(note)}};draw();return value=>{draft=listRows(value,phase);draw()};
 }
-export function setupExerciseEditor(f,exercises){
+export function setupExerciseEditor(f,exercises,catalog){
  const el=n=>f.elements.namedItem(n), label=n=>el(n).closest('label');
  const show=(n,yes)=>{label(n).hidden=!yes};
- for(const n of ['gym','machine','major','minor']){const list=document.createElement('datalist');list.id='exercise-options-'+n;for(const v of new Set([...exercises.map(e=>e[n]),...(n==='minor'?['Overall']:[])].filter(Boolean))){const o=document.createElement('option');o.value=v;list.append(o)}el(n).setAttribute('list',list.id);f.append(list)}
+ for(const n of ['gym','machine']){const list=document.createElement('datalist');list.id='exercise-options-'+n;for(const v of new Set([...exercises.map(e=>e[n]),...(n==='minor'?['Overall']:[])].filter(Boolean))){const o=document.createElement('option');o.value=v;list.append(o)}el(n).setAttribute('list',list.id);f.append(list)}
+ if(f.id==='exercise')setupCategories(f,exercises,catalog);
  // Preserve the stored equipment identity until a deliberate selection.
  const machine=el('machine'), machineLabel=label('machine'), picker=document.createElement('select');
  const types=['Dumbbell','Barbell','Plate Loaded（両側）','Plate Loaded（片側）','Selectorized','Other'];
@@ -34,6 +36,7 @@ export function setupExerciseEditor(f,exercises){
  function equipmentDisplay(){machineLabel.hidden=picker.value!=='Other';show('step',picker.value!=='Dumbbell');stepHint.textContent=picker.value==='Dumbbell'?'重量刻み：10kg以下 1kg / 10kg超 2kg（自動）':picker.value==='Selectorized'?'Stack設定を優先します。未設定の場合は重量刻みを使用します。':'';}
  picker.addEventListener('change',()=>{const t=picker.value;if(t==='Other'){machine.value='';machineLabel.hidden=false;machine.focus()}else{machine.value=t;el('step').value=t==='Plate Loaded（片側）'?'1.25':'2.5';if(t!=='Selectorized')el('stackMode').value='none';multiplier.value=t==='Dumbbell'||t==='Plate Loaded（片側）'?'2':'1';multiplierPicker.value=multiplier.value}equipmentDisplay();refresh()});
  equipmentDisplay();
+ if(f.id==='exercise'&&!f.dataset.id){const u=el('unilateral');let manual=false;const update=()=>{if(!manual)u.checked=unilateralDefault(el('name').value,machine.value)};u.addEventListener('change',()=>{manual=true});el('name').addEventListener('input',update);machine.addEventListener('input',update);picker.addEventListener('change',update);update()}
  const stackPanel=document.createElement('div'),phasePanel=document.createElement('div');
  for(const [name,panel,phase] of [['stackValues',stackPanel,false],['phases',phasePanel,true]]){label(name).after(panel);numericList(panel,el(name).value,phase,v=>{el(name).value=v;if(phase)drawMatrix();preview()},false,phase?i=>{if(matrixToggle.checked&&!confirm("このPhaseの個別Rangeを削除しますか？"))return false;matrixDraft.splice(i,1);matrixKey="";return true}:null);label(name).hidden=true}
  const groupRaw=el('groupIds'), groupPanel=document.createElement('div');label('groupIds').after(groupPanel);const custom=document.createElement('input');custom.type='checkbox';custom.checked=!!groupRaw.value;const customLabel=document.createElement('label');customLabel.append(custom,' 任意のセットグループ');groupPanel.append(customLabel);const groupRows=document.createElement('div');groupPanel.append(groupRows);let ids=groupRaw.value?groupRaw.value.split(',').map(Number):[];

@@ -1,6 +1,6 @@
 import {weekStart} from './core.js';
 import {buildPlan,cyclePlan,progressionGroups} from './progression.js';
-function planSignature(p){if(!p)return JSON.stringify(null);const {rangeIds,updateFrequency,...rest}=p;return JSON.stringify(rest)}
+function planSignature(p){if(!p)return JSON.stringify(null);const {rangeIds,updateFrequency,autoReduction,...rest}=p;return JSON.stringify(rest)}
 // Progression uses completed, non-deload records only; historical snapshots are immutable.
 export function planHistory(rows,e){return rows.filter(x=>!x.deload&&planSignature(x.snapshot?.plan)===planSignature(e.plan)&&JSON.stringify(x.snapshot?.stack??null)===JSON.stringify(e.stack??null)&&x.snapshot?.step===e.step&&x.snapshot?.rangeMin===e.rangeMin&&x.snapshot?.rangeMax===e.rangeMax)}
 // Weekly DP repeats the first visit's plan and carries its decision forward.

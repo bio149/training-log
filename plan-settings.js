@@ -20,12 +20,12 @@ export function parsePlan(v){
  if(overrides&&(!(independent||grouped)||!cyc||overrides.length!==(grouped?(groupIds?new Set(groupIds).size:v.structure==='top'?Math.min(2,count):topSet===1?1:2):count)))throw Error("セット別Cycle設定は独立Cycleで予定セット数と同じ行数を指定してください");
  const groupJudges=v.groupJudges?.trim()?v.groupJudges.split(','):undefined;
  if(groupJudges&&(!grouped||groupJudges.length!==(groupIds?new Set(groupIds).size:v.structure==='top'?Math.min(2,count):topSet===1?1:2)||groupJudges.some(x=>!['common','all','first'].includes(x))))throw Error('グループ判定を確認してください');
- return {count,start,...(rangeIds?{rangeIds}:{}),...(groupJudges?{groupJudges:groupJudges.map(x=>x==='common'?null:x)}:{}),...(grouped?{grouped:true,...(groupIds?{groupIds}:{})}:{}),...(overrides?{cycleOverrides:overrides}:{}),...(v.doubleJudge==='first'?{doubleJudge:'first'}:{}),structure:v.structure,...(v.structure==='ascendingStraight'?{topSet}:{}),method:v.method,delta,weights,unit:v.deltaUnit||'kg',independent,strict:v.strict==='on',ranges:per,cycle:{...(phaseRanges?{phaseRanges}:{}),phases:v.method==='phased'?phases:undefined,resetValue:reset,resetMode,resetBasis:v.resetBasis||'failed',judge:v.judge||'all',phaseAdvance:v.phaseAdvance||'hold',increment}};
+ return {count,start,...(v.method==='double'&&v.updateFrequency==='week'?{updateFrequency:'week'}:{}),...(rangeIds?{rangeIds}:{}),...(groupJudges?{groupJudges:groupJudges.map(x=>x==='common'?null:x)}:{}),...(grouped?{grouped:true,...(groupIds?{groupIds}:{})}:{}),...(overrides?{cycleOverrides:overrides}:{}),...(v.doubleJudge==='first'?{doubleJudge:'first'}:{}),structure:v.structure,...(v.structure==='ascendingStraight'?{topSet}:{}),method:v.method,delta,weights,unit:v.deltaUnit||'kg',independent,strict:v.strict==='on',ranges:per,cycle:{...(phaseRanges?{phaseRanges}:{}),phases:v.method==='phased'?phases:undefined,resetValue:reset,resetMode,resetBasis:v.resetBasis||'failed',judge:v.judge||'all',phaseAdvance:v.phaseAdvance||'hold',increment}};
 }
 
 // Validate new optional fields without changing legacy plans.
 export function validatePlanExtensions(p,fail){
- if(!p)return;const n=p.count;const ids=a=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=30);
+ if(!p)return;if(p.updateFrequency!==undefined&&!(p.method==='double'&&['week','visit'].includes(p.updateFrequency)))fail('重量更新頻度');const n=p.count;const ids=a=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=30);
  for(const k of ['groupIds','rangeIds'])if(p[k]!==undefined&&!ids(p[k]))fail(k);
  const groupCount=p.groupIds?new Set(p.groupIds).size:p.structure==='top'?Math.min(2,n):p.structure==='ascendingStraight'?(p.topSet===1?1:2):1;
  if(p.groupIds!==undefined&&(!p.grouped||p.independent))fail('重量進行グループ');

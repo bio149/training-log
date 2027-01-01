@@ -1,7 +1,7 @@
 import {finishVariationPlans} from './variations.js';
 import {valid,sideReps,weekStart,anyPartial} from './core.js';
 import {stackMatch} from './stack.js';
-import {planHistory} from './guard.js';
+import {doubleCarry,planHistory} from './guard.js';
 import {nextDouble,cycleNext} from './progression.js';
 import {recalculateIntervals} from './timer.js';
 // Historical corrections preserve already-used progression decisions when later visits exist.
@@ -30,7 +30,7 @@ export function editHistorySet(data,sessionId,itemId,setId,patch){
  const next={...i,sets:i.sets.map(z=>z.id===setId?x:{...z})};
  if(hasLaterHistory(data,sessionId,itemId)){s.items=s.items.map(z=>z.id===itemId?next:z);return next;}
  delete next.nextWeights;delete next.cycleNext;
- if(next.planned&&!s.deload){const e=next.snapshot,ss=next.sets.filter(z=>z.kind==='normal'&&valid(z));if(['cycle','phased'].includes(e.plan?.method)){const week=weekStart(new Date(s.date+'T12:00:00'));const p=planHistory(data.sessions.filter(z=>z.status==='done'&&data.sessions.indexOf(z)<data.sessions.indexOf(s)).flatMap(z=>z.items.map(y=>({...y,deload:z.deload}))).filter(y=>y.exerciseId===i.exerciseId&&y.endedAt).sort((a,b)=>b.endedAt-a.endedAt),e)[0];if(p?.cycleNext?.lastWeek===week)next.cycleNext=p.cycleNext;else if(next.cycleUsed)next.cycleNext=cycleNext(next.cycleUsed,ss,next.planned,e,{week});}else next.nextWeights=nextDouble(ss,next.planned,e)}
+ if(next.planned&&!s.deload){const e=next.snapshot,ss=next.sets.filter(z=>z.kind==='normal'&&valid(z));if(['cycle','phased'].includes(e.plan?.method)){const week=weekStart(new Date(s.date+'T12:00:00'));const p=planHistory(data.sessions.filter(z=>z.status==='done'&&data.sessions.indexOf(z)<data.sessions.indexOf(s)).flatMap(z=>z.items.map(y=>({...y,deload:z.deload}))).filter(y=>y.exerciseId===i.exerciseId&&y.endedAt).sort((a,b)=>b.endedAt-a.endedAt),e)[0];if(p?.cycleNext?.lastWeek===week)next.cycleNext=p.cycleNext;else if(next.cycleUsed)next.cycleNext=cycleNext(next.cycleUsed,ss,next.planned,e,{week});}else {const prior=planHistory(data.sessions.filter(z=>z.status==='done'&&z!==s).flatMap(z=>z.items.map(y=>({...y,date:z.date,deload:z.deload}))).filter(y=>y.exerciseId===i.exerciseId&&y.endedAt&&y.endedAt<i.endedAt&&!y.skipped).sort((a,b)=>b.endedAt-a.endedAt),e)[0];next.nextWeights=doubleCarry(e,prior,weekStart(new Date(s.date+'T12:00:00')))??nextDouble(ss,next.planned,e)}}
  if(next.variationProgress?.length){next.variationProgress=structuredClone(next.variationProgress);finishVariationPlans(data,next,weekStart(new Date(s.date+'T12:00:00')),s.deload);}
  recalculateIntervals(s,next);s.items=s.items.map(z=>z.id===itemId?next:z);return next;
 }
